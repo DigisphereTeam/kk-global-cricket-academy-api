@@ -54,10 +54,14 @@ exports.applyOneOnOne = async (req, res) => {
     }
 
     const existingApplication = await pool.query(
-      `SELECT 1
+      `
+      SELECT 1
       FROM tbl_one_on_one_applications
       WHERE player_id = $1
-      LIMIT 1`,
+        AND application_date >= DATE_TRUNC('month', CURRENT_DATE)
+        AND application_date < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
+      LIMIT 1
+      `,
       [player_id],
     );
 
@@ -65,7 +69,7 @@ exports.applyOneOnOne = async (req, res) => {
       return sendErrorResponse(
         res,
         409,
-        "An application already exists for this player.",
+        "An application already exists for this player in the current month.",
       );
     }
 
