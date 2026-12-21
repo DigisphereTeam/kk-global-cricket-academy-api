@@ -518,17 +518,6 @@ exports.getAllApplications = async (req, res) => {
             ROW_NUMBER() OVER (
               PARTITION BY oa.player_id
               ORDER BY
-                CASE
-                  WHEN date_trunc('month', oa.application_date) =
-                       make_date($2, $1, 1)
-                  THEN 1
-                  WHEN date_trunc('month', oa.application_date) =
-                       make_date($2, $1, 1) - INTERVAL '1 month'
-                  THEN 2
-                  WHEN oa.is_active = FALSE
-                  THEN 3
-                  ELSE 4
-                END,
                 oa.application_date DESC,
                 oa.application_id DESC
             ) AS rn
@@ -570,13 +559,6 @@ exports.getAllApplications = async (req, res) => {
         WHERE
           p.is_active = TRUE
           AND ra.rn = 1
-          AND (
-            date_trunc('month', ra.application_date) =
-              make_date($2, $1, 1)
-            OR date_trunc('month', ra.application_date) =
-              make_date($2, $1, 1) - INTERVAL '1 month'
-            OR ra.is_active = FALSE
-          )
         ORDER BY
           ra.application_date DESC,
           ra.application_id DESC
@@ -604,9 +586,7 @@ exports.getAllApplications = async (req, res) => {
 
       const paymentStatus = isCurrentMonth
         ? row.payment_status
-        : row.is_active
-          ? "Pending"
-          : row.payment_status;
+        : "Pending";
 
       return {
         ...row,
@@ -620,7 +600,7 @@ exports.getAllApplications = async (req, res) => {
 
     const statistics = {
       total_applications:
-        totalApplications.rows[0].total_applications,
+        Number(totalApplications.rows[0].total_applications),
 
       active_sessions: data.filter(
         (item) => item.is_active === true

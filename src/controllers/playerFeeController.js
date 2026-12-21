@@ -668,19 +668,20 @@ exports.getPlayerFeeStatistics = async (req, res) => {
 
       // Pending Unique Players This Month
       pool.query(`
-        SELECT
-          COUNT(DISTINCT pf.player_id)::INT AS pending_fees
-        FROM tbl_player_fees pf
-
-        WHERE NOT EXISTS (
-          SELECT 1
-          FROM tbl_player_fees paid
-
-          WHERE paid.player_id = pf.player_id
-            AND paid.status = 'Paid'
-            AND paid.payment_date >= DATE_TRUNC('month', CURRENT_DATE)
-            AND paid.payment_date < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
-        )
+          SELECT
+            COUNT(DISTINCT pf.player_id)::INT AS pending_fees
+          FROM tbl_player_fees pf
+          INNER JOIN tbl_players p
+            ON p.player_id = pf.player_id
+          WHERE p.status = 'Active'
+            AND NOT EXISTS (
+              SELECT 1
+              FROM tbl_player_fees paid
+              WHERE paid.player_id = pf.player_id
+                AND paid.status = 'Paid'
+                AND paid.payment_date >= DATE_TRUNC('month', CURRENT_DATE)
+                AND paid.payment_date < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'
+            )
       `),
 
       // Current Month Collection
